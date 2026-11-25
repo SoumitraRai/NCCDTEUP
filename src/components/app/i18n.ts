@@ -38,7 +38,7 @@ const en = {
     accessRetry: "Try again in a moment.",
     signIn: "Sign in",
     twoFactor: "Set up two-factor authentication",
-    roles: { CADET: "Cadet", ANO: "Associate NCC Officer", CO: "Commanding Officer", GROUP: "Group Commander", ADMIN: "Directorate admin" } as Record<string, string>,
+    roles: { CADET: "Cadet", ANO: "Associate NCC Officer", CO: "Commanding Officer", GROUP: "Group Commander", GROUP_STAFF: "Group staff officer", ADMIN: "Directorate admin", DTE_STAFF: "Directorate staff officer" } as Record<string, string>,
   },
   common: {
     search: "Search",
@@ -779,7 +779,7 @@ const hi: Dict = {
     accessRetry: "कुछ देर बाद फिर प्रयास करें।",
     signIn: "साइन इन",
     twoFactor: "दो-चरणीय सत्यापन सेट करें",
-    roles: { CADET: "कैडेट", ANO: "एसोसिएट एनसीसी ऑफिसर", CO: "कमांडिंग ऑफिसर", GROUP: "ग्रुप कमांडर", ADMIN: "निदेशालय एडमिन" },
+    roles: { CADET: "कैडेट", ANO: "एसोसिएट एनसीसी ऑफिसर", CO: "कमांडिंग ऑफिसर", GROUP: "ग्रुप कमांडर", GROUP_STAFF: "ग्रुप स्टाफ अधिकारी", ADMIN: "निदेशालय एडमिन", DTE_STAFF: "निदेशालय स्टाफ अधिकारी" },
   },
   common: {
     search: "खोजें",

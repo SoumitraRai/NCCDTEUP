@@ -110,13 +110,13 @@ export function LedgerSheet({ data, locale }: { data: Awaited<ReturnType<typeof 
         ) : (
           <ol className="divide-y rounded-lg border">
             {data.entries.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-start justify-between gap-2 px-4 py-2.5 text-[13.5px]">
-                <div>
+              <li key={e.id} className="flex items-start justify-between gap-3 px-4 py-2.5 text-[13.5px]">
+                <div className="min-w-0 flex-1">
                   <p className="font-medium">{t.kinds[e.kind]}</p>
                   <p className="text-xs text-muted">{e.by}, {day(e.at, locale)} {time(e.at)}{e.demand ? ` · ${e.demand}` : ""}</p>
                   {e.note && <p className="text-[13px] text-muted">{e.note}</p>}
                 </div>
-                <span className={`font-medium tabular-nums ${sign[e.kind] === "+" ? "text-success" : ""}`}>{sign[e.kind]}{inr(e.amountPaise)}</span>
+                <span className={`shrink-0 font-medium tabular-nums ${sign[e.kind] === "+" ? "text-success" : ""}`}>{sign[e.kind]}{inr(e.amountPaise)}</span>
               </li>
             ))}
           </ol>

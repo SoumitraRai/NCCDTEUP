@@ -69,6 +69,14 @@ The DDG or ADG gives or withdraws the `movement` duty for directorate officers o
 - **Chain (provisional, to be confirmed by the directorate):** the Gp Cdr of the camp's group recommends, the DDG sanctions an amount up to the demand; a Gp Cdr's own budget starts at the DDG. The preparer never decides. Reference figures use synthetic rates.
 - **Who sees:** the camp's viewers; every directorate post sees every budget.
 
+## Public funds and code heads
+
+- **Code heads:** directorate admins (DDG, ADG) and the Accounts Officer add heads, allot money and withdraw it, each with a note (provisional). Every officer of the directorate sees the balances and each head's ledger. Ledger entries are append-only (database trigger); the balance is derived and never below zero.
+- **Demands:** a unit's CO or AO, or a group officer, raises a demand against a public code head; submitting holds the total and must fit the available balance. One submission per key; a look-alike open demand needs "Submit anyway".
+- **Chain (from the legacy screens):** CO, Gp Cdr, AD Adm, Director, DDG, ADG (sanctions up to the demand). It starts above the raiser; nobody decides their own. Return, rejection and cancellation free the held money; the sanction replaces it.
+- **Changes:** only the raiser edits (when returned), sends again or cancels, and adds supporting documents until a decision.
+- **Who sees:** the raiser, officers over the demand's unit or group, and the whole directorate. Officers only (ANOs, CTOs and cadets get 404).
+
 ## DDG and ADG post accounts
 
 These posts are closed to registration. A directorate admin (role `ADMIN`) sets up the account on the Directorate posts page and, when the holder changes, updates name, email and phone. A handover deletes the old password, authenticator and sessions and creates a one-time set-password link (24 hours, hash stored). With email verification on it is emailed to the new address; otherwise (the default) it is shown once to the admin to hand over in person. Nobody sets up or hands over the post they hold. Every set-up and handover is audited with the previous holder's name and email.

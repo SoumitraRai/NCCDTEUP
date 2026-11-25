@@ -49,7 +49,15 @@ describe("formation-level posts", () => {
     ).rejects.toThrow();
   });
   it("lists every officer to every officer, whatever the post", async () => {
-    const seen = async (id: string) => (await listOfficers(await actorById(id), parseList({ pageSize: "50" }))).rows.map((r) => r.userId);
+    // Every page: the development database holds more than one page of officers.
+    const seen = async (id: string) => {
+      const ids: string[] = [];
+      for (let page = 1; ; page++) {
+        const list = await listOfficers(await actorById(id), parseList({ pageSize: "50", page: String(page) }));
+        ids.push(...list.rows.map((r) => r.userId));
+        if (page >= list.pages) return ids;
+      }
+    };
     for (const viewer of ["co", users.ao, users.gstaff, users.dstaff, "group", "admin"]) {
       const ids = await seen(viewer);
       expect(ids).toEqual(expect.arrayContaining(["admin", "group", "group2", "co", "co2", ...Object.values(users)]));

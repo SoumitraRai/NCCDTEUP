@@ -541,3 +541,107 @@ test("camp budgets: plan with initial demand, Gp Cdr recommends, DDG sanctions l
   await pg.query(`delete from "Camp" where id = $1`, [campId]);
   await pg.end();
 });
+test("public funds: keeper allots, AO raises against the balance, the chain sanctions less, the ledger shows it", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const run = Date.now();
+  const code = `E2E-${run}`;
+  const signIn = async (id: string, n: number) => {
+    const page = await (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `198.18.${60 + n}.${run % 250}` } })).newPage();
+    await page.goto("/en/login");
+    await page.getByLabel("Email address").fill(`${id}@sampark.test`);
+    await page.getByLabel("Password", { exact: true }).fill("Sampark-Demo-2026!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/dashboard/);
+    return page;
+  };
+  const axe = async (page: import("@playwright/test").Page) => {
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  };
+  // The Accounts Officer adds a head and allots money into it.
+  const accts = await signIn("accts", 1);
+  await accts.goto("/en/dashboard/funds?view=heads");
+  await accts.getByRole("link", { name: "Add code head" }).click();
+  await accts.getByLabel("Code", { exact: true }).fill(code);
+  await accts.getByLabel("Name", { exact: true }).fill("E2E training stores");
+  await accts.getByRole("button", { name: "Save" }).click();
+  await expect(accts.getByRole("dialog")).toHaveCount(0);
+  await accts.getByRole("link", { name: new RegExp(`Ledger\\s*,\\s*${code}`) }).click();
+  await accts.getByLabel("Amount (₹)").fill("100000");
+  await accts.getByLabel("Note").fill("E2E allotment");
+  await accts.getByRole("button", { name: "Allot", exact: true }).last().click();
+  await expect(accts.getByRole("dialog")).toContainText("₹1,00,000");
+  await axe(accts);
+  // The AO raises a demand; the form shows the head's balance and the total.
+  const ao = await signIn("ao", 2);
+  await ao.goto("/en/dashboard/funds?new=1");
+  await ao.getByLabel("Code head").selectOption({ label: `${code}, E2E training stores` });
+  await expect(ao.getByRole("dialog")).toContainText("₹1,00,000 available");
+  await ao.getByLabel("Competent financial authority").selectOption({ label: "Additional Director General" });
+  await ao.getByLabel("Purpose").fill(`E2E stores ${run}`);
+  await ao.getByLabel("Particulars 1").fill("Tent, 4 man");
+  await ao.getByLabel("Qty").first().fill("5");
+  await ao.getByLabel("Rate (₹)").first().fill("30000");
+  await expect(ao.getByRole("status").filter({ hasText: "More than the ₹1,00,000 available" })).toBeVisible();
+  await ao.getByLabel("Rate (₹)").first().fill("9000");
+  await ao.getByRole("button", { name: "Add item" }).click();
+  await ao.getByLabel("Particulars 2").fill("Ground sheet");
+  await ao.getByLabel("Qty").nth(1).fill("10");
+  await ao.getByLabel("Rate (₹)").nth(1).fill("500");
+  await expect(ao.getByRole("status").filter({ hasText: "Total: ₹50,000" })).toBeVisible();
+  await axe(ao);
+  await ao.getByRole("button", { name: "Submit for approval" }).click();
+  await expect(ao).toHaveURL(/open=/);
+  const link = `/en/dashboard/funds?open=${new URL(ao.url()).searchParams.get("open")}`;
+  await expect(ao.getByRole("dialog")).toContainText("In the chain");
+  // The same demand again needs confirming.
+  await ao.goto("/en/dashboard/funds?new=1");
+  await ao.getByLabel("Code head").selectOption({ label: `${code}, E2E training stores` });
+  await ao.getByLabel("Competent financial authority").selectOption({ label: "Additional Director General" });
+  await ao.getByLabel("Purpose").fill(`E2E stores ${run}`);
+  await ao.getByLabel("Particulars 1").fill("Tent, 4 man");
+  await ao.getByLabel("Qty").first().fill("5");
+  await ao.getByLabel("Rate (₹)").first().fill("10000");
+  await ao.getByRole("button", { name: "Submit for approval" }).click();
+  await expect(ao.getByRole("dialog").getByRole("alert")).toContainText("This looks like a duplicate of an open demand.");
+  await expect(ao.getByRole("button", { name: "Submit anyway" })).toBeVisible();
+  // The chain: CO from Pending for me, then Gp Cdr, AD Adm, Director, DDG; the ADG sanctions less.
+  const co = await signIn("co", 3);
+  await co.goto("/en/dashboard/approvals");
+  await co.getByRole("link", { name: new RegExp(`E2E stores ${run}`) }).click();
+  await co.getByRole("button", { name: "Recommend", exact: true }).click();
+  await expect(co.getByRole("button", { name: "Recommend", exact: true })).toHaveCount(0);
+  for (const [i, id] of ["group", "adadm", "dir", "admin"].entries()) {
+    const officer = await signIn(id, 4 + i);
+    await officer.goto(link);
+    await officer.getByRole("button", { name: "Recommend", exact: true }).click();
+    await expect(officer.getByRole("button", { name: "Recommend", exact: true })).toHaveCount(0);
+    await officer.context().close();
+  }
+  const adg = await signIn("adg", 9);
+  await adg.goto(link);
+  await adg.getByLabel("Amount to sanction (₹)").fill("45000");
+  await adg.getByRole("button", { name: "Sanction", exact: true }).click();
+  // The decision panel goes once the sanction is saved.
+  await expect(adg.getByRole("button", { name: "Sanction", exact: true })).toHaveCount(0);
+  await expect(adg.getByRole("dialog")).toContainText("₹45,000");
+  await accts.goto("/en/dashboard/funds?view=heads");
+  await expect(accts.getByRole("row", { name: new RegExp(code) })).toContainText("₹55,000");
+  // Leave the development database as it was (ledger rows are append-only).
+  const { Client } = await import("pg");
+  await import("dotenv/config");
+  const pg = new Client({ connectionString: process.env.DATABASE_URL });
+  await pg.connect();
+  const { rows } = await pg.query(`select id from "CodeHead" where code = $1`, [code]);
+  const head = rows[0].id;
+  const demands = (await pg.query(`select id from "PublicFundDemand" where "codeHeadId" = $1`, [head])).rows.map((r: { id: string }) => r.id);
+  await pg.query(`delete from "ApprovalRequest" where workflow = 'PUBLIC_FUND' and "resourceId" = any($1)`, [demands]);
+  await pg.query("begin");
+  await pg.query("set local session_replication_role = replica");
+  await pg.query(`delete from "LedgerEntry" where "codeHeadId" = $1`, [head]);
+  await pg.query("commit");
+  await pg.query(`delete from "PublicFundDemand" where "codeHeadId" = $1`, [head]);
+  await pg.query(`delete from "AuditEvent" where "resourceId" = any($1)`, [[...demands, head]]);
+  await pg.query(`delete from "CodeHead" where id = $1`, [head]);
+  await pg.end();
+});
