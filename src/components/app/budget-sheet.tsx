@@ -58,7 +58,7 @@ export function BudgetSheet({ data, locale }: { data: Data; locale: string }) {
                     <div className="rounded-lg bg-surface-2/70 px-2 py-3">
                       <RouteFull stations={budgetStations(b, b.route)} locale={locale} />
                     </div>
-                    {b.canDecide && step && <BudgetDecision id={b.id} version={b.version} kind={step.kind} demandedRupees={rupees(b.demandedPaise)} />}
+                    {b.canDecide && step && <BudgetDecision path={`camps/budgets/${b.id}/decision`} version={b.version} kind={step.kind} demandedRupees={rupees(b.demandedPaise)} />}
                     {b.canCancel && <BudgetPreparerActions id={b.id} version={b.version} canEdit={b.canEdit} stage={stage} />}
                     {b.submissions.length > 1 && <p className="text-xs text-muted">{t.rounds(b.submissions.length)}</p>}
                   </>

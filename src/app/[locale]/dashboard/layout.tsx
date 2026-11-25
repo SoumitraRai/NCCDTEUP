@@ -13,6 +13,7 @@ import { currentActor, reviewer } from "@/components/app/session";
 import { dict } from "@/components/app/i18n";
 import { LanguageLink } from "@/components/language-link";
 import { budgetInbox } from "@/modules/camps/budgets";
+import { fundInbox } from "@/modules/funds/demands";
 import { Nav, SignOut, ThemeSwitch, YearPicker, type NavItem } from "@/components/app/shell-client";
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex", display: "swap" });
 const plexDeva = IBM_Plex_Sans_Devanagari({ subsets: ["devanagari"], weight: ["400", "500", "600"], variable: "--font-plex-deva", display: "swap" });
@@ -44,7 +45,7 @@ export default async function DashboardLayout({ children, params }: LayoutProps<
   const cadet = roles.every((r) => r === "CADET");
   const approvesOfficers = await canApproveOfficers(actor);
   const officer = isOfficer(actor);
-  const [years, { year }, inbox, waitingMembers, waitingOfficers, tdWaiting, tdUnread, budgetWaiting] = await Promise.all([
+  const [years, { year }, inbox, waitingMembers, waitingOfficers, tdWaiting, tdUnread, budgetWaiting, fundWaiting] = await Promise.all([
     trainingYears(),
     resolveTrainingYear(),
     reviewer(roles) ? billInbox(actor) : [],
@@ -53,12 +54,13 @@ export default async function DashboardLayout({ children, params }: LayoutProps<
     officer ? tdInbox(actor) : [],
     officer ? tdNotices(actor) : [],
     officer ? budgetInbox(actor) : [],
+    officer ? fundInbox(actor) : [],
   ]);
   const waiting = waitingMembers + waitingOfficers;
   const base = `/${locale}/dashboard`;
   const items: NavItem[] = [
     { href: base, label: t.overview, icon: "overview" },
-    ...(reviewer(roles) || officer ? [{ href: `${base}/approvals`, label: t.pending, icon: "approvals" as const, count: inbox.length + tdWaiting.length + budgetWaiting.length }] : []),
+    ...(reviewer(roles) || officer ? [{ href: `${base}/approvals`, label: t.pending, icon: "approvals" as const, count: inbox.length + tdWaiting.length + budgetWaiting.length + fundWaiting.length }] : []),
     { href: `${base}/visits`, label: t.visits, icon: "visits", section: t.sectionVisits },
     ...(cadet
       ? []
@@ -68,6 +70,7 @@ export default async function DashboardLayout({ children, params }: LayoutProps<
         ]),
     ...(officer ? [{ href: `${base}/movement/td`, label: t.movement, icon: "movement" as const, count: tdUnread.length + tdWaiting.length, section: t.sectionMovement }] : []),
     ...(cadet ? [] : [{ href: `${base}/camps`, label: t.camps, icon: "camps" as const, section: t.sectionCamps }]),
+    ...(officer ? [{ href: `${base}/funds`, label: t.funds, icon: "funds" as const, section: t.sectionFunds }] : []),
     ...(cadet ? [] : [{ href: `${base}/institutions`, label: t.institutions, icon: "institutions" as const, section: t.sectionColleges }]),
     ...(officer ? [{ href: `${base}/officers`, label: t.officers, icon: "officers" as const, section: t.sectionPeople }] : []),
     ...(reviewer(roles) || approvesOfficers ? [{ href: `${base}/registrations`, label: t.registrations, icon: "registrations" as const, count: waiting, section: t.sectionPeople }] : []),

@@ -2,7 +2,7 @@ import { Check, CornerUpLeft, X } from "lucide-react";
 import { day } from "./format";
 import { dict } from "./i18n";
 // The approval route: a bill's or a TD's journey drawn as a line of stations.
-type Label = "submitted" | "co" | "gpCdr" | "paid" | "branch" | "dir" | "ddg" | "adg";
+type Label = "submitted" | "co" | "gpCdr" | "paid" | "branch" | "dir" | "ddg" | "adg" | "adAdm";
 type Station = { key: string; label: Label; state: "done" | "now" | "todo" | "returned" | "rejected" | "skipped"; system?: boolean; who?: string; at?: Date | string; remarks?: string; vacant?: boolean };
 const base = [
   { key: "SUBMIT", label: "submitted" },
@@ -39,9 +39,11 @@ type Timeline = {
 // returned or rejected.
 const tdLabels: [string, Label][] = [["GP_CDR", "gpCdr"], ["BRANCH", "branch"], ["DIR", "dir"], ["DDG", "ddg"], ["ADG", "adg"]];
 const budgetLabels: [string, Label][] = [["GP_CDR", "gpCdr"], ["DDG", "ddg"]];
+const fundLabels: [string, Label][] = [["CO", "co"], ["GP_CDR", "gpCdr"], ["AD_ADM", "adAdm"], ["DIR", "dir"], ["DDG", "ddg"], ["ADG", "adg"]];
 type ChainRow = { status: string; stageIndex: number; startIndex: number };
 export const tdStations = (r: ChainRow, t?: Timeline | null, vacant = false) => chainStations(tdLabels, r, t, vacant);
 export const budgetStations = (r: ChainRow, t?: Timeline | null) => chainStations(budgetLabels, r, t, false);
+export const fundStations = (r: ChainRow, t?: Timeline | null) => chainStations(fundLabels, r, t, false);
 function chainStations(labels: [string, Label][], r: ChainRow, t: Timeline | null | undefined, vacant: boolean): Station[] {
   const top = r.startIndex >= labels.length;
   const stations: Station[] = labels.map(([key, label], i) => ({

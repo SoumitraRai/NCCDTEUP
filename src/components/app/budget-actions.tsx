@@ -25,9 +25,10 @@ function useRun() {
   return { busy, error, run };
 }
 type Decision = "RECOMMEND" | "NOT_RECOMMEND" | "APPROVE" | "RETURN" | "REJECT";
-// The holder of the budget's current step; the sanctioning officer enters
-// the amount to sanction (the demand by default).
-export function BudgetDecision({ id, version, kind, demandedRupees }: { id: string; version: number; kind: "RECOMMEND" | "APPROVE"; demandedRupees: string }) {
+// The holder of a budget's or fund demand's current step; the sanctioning
+// officer enters the amount to sanction (the demand by default). `path` is
+// the decision endpoint.
+export function BudgetDecision({ path, version, kind, demandedRupees }: { path: string; version: number; kind: "RECOMMEND" | "APPROVE"; demandedRupees: string }) {
   const { busy, error, run } = useRun();
   const t = useT().budgets;
   const [remarks, setRemarks] = useState("");
@@ -48,7 +49,7 @@ export function BudgetDecision({ id, version, kind, demandedRupees }: { id: stri
       <div className="flex flex-wrap justify-end gap-2">
         {options.map(([decision, variant]) => (
           <Button key={decision} variant={variant} busy={busy === decision} disabled={!!busy}
-            onClick={() => run(decision, () => api(`camps/budgets/${id}/decision`, "POST", { decision, remarks, version, ...(decision === "APPROVE" ? { sanctioned: sanction } : {}) }))}>
+            onClick={() => run(decision, () => api(path, "POST", { decision, remarks, version, ...(decision === "APPROVE" ? { sanctioned: sanction } : {}) }))}>
             {t.decision[decision]}
           </Button>
         ))}
