@@ -8,6 +8,7 @@ import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { z } from "zod";
 import { db } from "../db";
 import { campForFiles } from "@/modules/camps/service";
+import { demandForFiles } from "@/modules/funds/demands";
 import {
   AppError,
   claimScope,
@@ -35,9 +36,9 @@ async function authorizeResource(
   write = false,
 ) {
   // Camps belong to units, not institutions: their files carry institutionId "".
-  if (resourceType === "camp") {
+  if (resourceType === "camp" || resourceType === "fund") {
     if (institutionId !== "") throw new AppError(404, "Resource not found.");
-    return campForFiles(actor, resourceId, write);
+    return resourceType === "camp" ? campForFiles(actor, resourceId, write) : demandForFiles(actor, resourceId, write);
   }
   await requireInstitution(actor, institutionId, "read");
   const found =
@@ -73,7 +74,7 @@ export async function uploadIntent(actor: Actor, raw: unknown) {
   const input = z
     .object({
       institutionId: z.string(),
-      resourceType: z.enum(["claim", "visit", "publication", "camp"]),
+      resourceType: z.enum(["claim", "visit", "publication", "camp", "fund"]),
       resourceId: z.string(),
       declaredType: z.enum(["image/jpeg", "image/png", "application/pdf"]),
       size: z
