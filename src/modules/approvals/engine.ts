@@ -55,6 +55,19 @@ export const routes: Record<string, { version: number; stages: Stage[] }> = {
       { code: "DDG", title: "Deputy Director General", posts: ["DDG"], scope: "DIRECTORATE", kind: "APPROVE" },
     ],
   },
+  // Public fund demands: the legacy chain from the screenshots (spec
+  // 2026-11-25-funds). The ADG sanctions.
+  PUBLIC_FUND: {
+    version: 1,
+    stages: [
+      { code: "CO", title: "Commanding Officer", posts: ["CO"], scope: "UNIT", kind: "RECOMMEND" },
+      { code: "GP_CDR", title: "Group Commander", posts: ["GP_CDR"], scope: "GROUP", kind: "RECOMMEND" },
+      { code: "AD_ADM", title: "Assistant Director (Administration)", posts: ["AD_ADM"], scope: "DIRECTORATE", kind: "RECOMMEND" },
+      { code: "DIR", title: "Director", posts: ["DIR"], scope: "DIRECTORATE", kind: "RECOMMEND" },
+      { code: "DDG", title: "Deputy Director General", posts: ["DDG"], scope: "DIRECTORATE", kind: "RECOMMEND" },
+      { code: "ADG", title: "Additional Director General", posts: ["ADG"], scope: "DIRECTORATE", kind: "APPROVE" },
+    ],
+  },
 };
 const key = { UNIT: "unitId", GROUP: "groupId", DIRECTORATE: "directorateId" } as const;
 // The formation key a role-held stage is matched on.

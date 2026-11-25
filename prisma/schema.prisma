@@ -787,3 +787,84 @@ model CampBudgetSubmission {
   createdAt DateTime @default(now())
   @@unique([budgetId,cycle])
 }
+// Funds (docs/superpowers/specs/2026-11-25-funds-design.md). A code head's
+// money is only ever the sum of its immutable ledger entries.
+model CodeHead {
+  id String @id @default(cuid())
+  code String
+  name String
+  // PUBLIC now; CGF later.
+  kind String @default("PUBLIC")
+  directorateId String
+  active Boolean @default(true)
+  createdAt DateTime @default(now())
+  entries LedgerEntry[]
+  demands PublicFundDemand[]
+  @@unique([directorateId,code])
+}
+// ALLOT, WITHDRAW, COMMIT, RELEASE or SANCTION; the amount is always
+// positive and the kind gives its direction. Never updated or deleted.
+model LedgerEntry {
+  id String @id @default(cuid())
+  codeHeadId String
+  codeHead CodeHead @relation(fields:[codeHeadId],references:[id])
+  year String
+  kind String
+  amountPaise BigInt
+  // The demand a commitment, release or sanction belongs to.
+  demandId String?
+  actorId String
+  note String @default("")
+  createdAt DateTime @default(now())
+  @@index([codeHeadId,year])
+  @@index([demandId])
+}
+model PublicFundDemand {
+  id String @id @default(cuid())
+  codeHeadId String
+  codeHead CodeHead @relation(fields:[codeHeadId],references:[id])
+  year String
+  // UNIT or GROUP: the formation that raised it, filled in up the chain.
+  level String
+  unitId String?
+  groupId String
+  directorateId String
+  cfa String
+  purpose String
+  sanctioningHq String @default("")
+  demandedPaise BigInt
+  sanctionedPaise BigInt?
+  // PENDING, RETURNED, APPROVED, REJECTED or CANCELLED, from the approval request.
+  status String @default("PENDING")
+  version Int @default(1)
+  createdById String
+  // One submission per key: a double click or retry cannot file twice.
+  idempotencyKey String @unique
+  lines PublicFundLine[]
+  submissions PublicFundSubmission[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([year,status])
+  @@index([groupId])
+}
+model PublicFundLine {
+  id String @id @default(cuid())
+  demandId String
+  demand PublicFundDemand @relation(fields:[demandId],references:[id],onDelete:Cascade)
+  position Int
+  particulars String
+  accountingUnit String
+  quantity Int
+  ratePaise BigInt
+  amountPaise BigInt
+  @@unique([demandId,position])
+}
+model PublicFundSubmission {
+  id String @id @default(cuid())
+  demandId String
+  demand PublicFundDemand @relation(fields:[demandId],references:[id],onDelete:Cascade)
+  cycle Int
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@unique([demandId,cycle])
+}
