@@ -61,12 +61,15 @@ export async function headLedger(actor: Actor, id: string, yearLabel?: string) {
   const head = await db.codeHead.findFirst({ where: { id, directorateId: { in: directorates(actor) } } });
   if (!head) throw new AppError(404, "Code head not found.");
   const entries = await db.ledgerEntry.findMany({ where: { codeHeadId: id, year: year.label }, orderBy: { createdAt: "desc" }, take: 500 });
-  const [people, demands] = await Promise.all([
+  const demandIds = entries.flatMap((e) => (e.demandId ? [e.demandId] : []));
+  // A public fund demand is named by its purpose, a CGF demand by its event.
+  const [people, demands, cgf] = await Promise.all([
     db.user.findMany({ where: { id: { in: [...new Set(entries.map((e) => e.actorId))] } }, select: { id: true, name: true } }),
-    db.publicFundDemand.findMany({ where: { id: { in: entries.flatMap((e) => (e.demandId ? [e.demandId] : [])) } }, select: { id: true, purpose: true } }),
+    db.publicFundDemand.findMany({ where: { id: { in: demandIds } }, select: { id: true, purpose: true } }),
+    db.cgfDemand.findMany({ where: { id: { in: demandIds } }, select: { id: true, event: true } }),
   ]);
   const names = new Map(people.map((p) => [p.id, p.name]));
-  const purposes = new Map(demands.map((d) => [d.id, d.purpose]));
+  const purposes = new Map([...demands.map((d) => [d.id, d.purpose] as const), ...cgf.map((d) => [d.id, d.event] as const)]);
   const b = balanceOf(entries);
   return {
     year: year.label,

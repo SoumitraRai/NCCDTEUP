@@ -9,6 +9,7 @@ import { z } from "zod";
 import { db } from "../db";
 import { campForFiles } from "@/modules/camps/service";
 import { demandForFiles } from "@/modules/funds/demands";
+import { cgfForFiles } from "@/modules/funds/cgf";
 import {
   AppError,
   claimScope,
@@ -34,10 +35,12 @@ async function authorizeResource(
   resourceId: string,
   institutionId: string,
   write = false,
+  purpose = "",
 ) {
   // Camps belong to units, not institutions: their files carry institutionId "".
-  if (resourceType === "camp" || resourceType === "fund") {
+  if (resourceType === "camp" || resourceType === "fund" || resourceType === "cgf") {
     if (institutionId !== "") throw new AppError(404, "Resource not found.");
+    if (resourceType === "cgf") return cgfForFiles(actor, resourceId, write, purpose);
     return resourceType === "camp" ? campForFiles(actor, resourceId, write) : demandForFiles(actor, resourceId, write);
   }
   await requireInstitution(actor, institutionId, "read");
@@ -74,7 +77,7 @@ export async function uploadIntent(actor: Actor, raw: unknown) {
   const input = z
     .object({
       institutionId: z.string(),
-      resourceType: z.enum(["claim", "visit", "publication", "camp", "fund"]),
+      resourceType: z.enum(["claim", "visit", "publication", "camp", "fund", "cgf"]),
       resourceId: z.string(),
       declaredType: z.enum(["image/jpeg", "image/png", "application/pdf"]),
       size: z
@@ -87,6 +90,9 @@ export async function uploadIntent(actor: Actor, raw: unknown) {
     })
     .strict()
     .parse(raw);
+  // CGF documents are only these three, and these three only CGF documents.
+  if ((input.resourceType === "cgf") !== ["SOC", "CDR_R", "NOTING"].includes(input.purpose))
+    throw new AppError(400, "This document type does not belong here.");
   if (input.purpose === "PHOTO") {
     if (input.declaredType === "application/pdf")
       throw new AppError(400, "Training photos must be JPEG or PNG.");
@@ -103,6 +109,7 @@ export async function uploadIntent(actor: Actor, raw: unknown) {
     input.resourceId,
     input.institutionId,
     true,
+    input.purpose,
   );
   if (
     (await db.attachment.count({ where: { resourceId: input.resourceId } })) >=
@@ -134,7 +141,7 @@ export async function completeUpload(actor: Actor, raw: unknown) {
     where: { id, ownerId: actor.id, status: "QUARANTINED" },
   });
   if (!a) throw new AppError(404, "Upload not found.");
-  await authorizeResource(actor, a.resourceType, a.resourceId, a.institutionId, true);
+  await authorizeResource(actor, a.resourceType, a.resourceId, a.institutionId, true, a.purpose);
   const head = await storage.send(
     new HeadObjectCommand({ Bucket: privateBucket, Key: a.objectKey }),
   );
@@ -173,4 +180,4 @@ export async function downloadAttachment(actor: Actor, id: string) {
 }
 
 export async function listAttachments(actor:Actor,resourceType:string,resourceId:string,institutionId:string){await authorizeResource(actor,resourceType,resourceId,institutionId);return db.attachment.findMany({where:{resourceType,resourceId,institutionId},select:{id:true,status:true,declaredType:true,size:true,createdAt:true},orderBy:{createdAt:'desc'}});}
-export async function uploadBytes(actor:Actor,id:string,request:Request){const asset=await db.attachment.findFirst({where:{id,ownerId:actor.id,status:'QUARANTINED'}});if(!asset)throw new AppError(404,'Upload not found.');await authorizeResource(actor,asset.resourceType,asset.resourceId,asset.institutionId,true);const reader=request.body?.getReader();if(!reader)throw new AppError(400,'File body required.');let size=0;const chunks:Uint8Array[]=[];while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>asset.size||size>10*1024*1024){await reader.cancel();throw new AppError(413,'File exceeds size limit.');}chunks.push(part.value);}if(size!==asset.size)throw new AppError(400,'File size mismatch.');await storage.send(new PutObjectCommand({Bucket:privateBucket,Key:asset.objectKey,Body:Buffer.concat(chunks),ContentType:asset.declaredType}));return completeUpload(actor,{id});}
+export async function uploadBytes(actor:Actor,id:string,request:Request){const asset=await db.attachment.findFirst({where:{id,ownerId:actor.id,status:'QUARANTINED'}});if(!asset)throw new AppError(404,'Upload not found.');await authorizeResource(actor,asset.resourceType,asset.resourceId,asset.institutionId,true,asset.purpose);const reader=request.body?.getReader();if(!reader)throw new AppError(400,'File body required.');let size=0;const chunks:Uint8Array[]=[];while(true){const part=await reader.read();if(part.done)break;size+=part.value.byteLength;if(size>asset.size||size>10*1024*1024){await reader.cancel();throw new AppError(413,'File exceeds size limit.');}chunks.push(part.value);}if(size!==asset.size)throw new AppError(400,'File size mismatch.');await storage.send(new PutObjectCommand({Bucket:privateBucket,Key:asset.objectKey,Body:Buffer.concat(chunks),ContentType:asset.declaredType}));return completeUpload(actor,{id});}
