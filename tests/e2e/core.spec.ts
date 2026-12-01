@@ -645,3 +645,126 @@ test("public funds: keeper allots, AO raises against the balance, the chain sanc
   await pg.query(`delete from "CodeHead" where id = $1`, [head]);
   await pg.end();
 });
+test("CGF: keeper allots, AO drafts and submits with the Statement of Case, Gp Cdr recommends, DDG sanctions less, the Director archives", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const run = Date.now();
+  const code = `E2E-CGF-${run}`;
+  const event = `E2E map reading ${run}`;
+  const signIn = async (id: string, n: number) => {
+    const page = await (await browser.newContext({ extraHTTPHeaders: { "x-forwarded-for": `198.18.${80 + n}.${run % 250}` } })).newPage();
+    await page.goto("/en/login");
+    await page.getByLabel("Email address").fill(`${id}@sampark.test`);
+    await page.getByLabel("Password", { exact: true }).fill("Sampark-Demo-2026!");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page).toHaveURL(/dashboard/);
+    return page;
+  };
+  const axe = async (page: import("@playwright/test").Page) => {
+    await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity));
+    expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze()).violations).toEqual([]);
+  };
+  const inDays = (n: number) => new Date(Date.now() + 5.5 * 3600_000 + n * 86_400_000).toISOString().slice(0, 10);
+  // The Accounts Officer adds a CGF head and allots money into it.
+  const accts = await signIn("accts", 1);
+  await accts.goto("/en/dashboard/funds?view=heads");
+  await accts.getByRole("link", { name: "Add code head" }).click();
+  await accts.getByLabel("Code", { exact: true }).fill(code);
+  await accts.getByLabel("Name", { exact: true }).fill("E2E CGF");
+  await accts.getByLabel("Used for").selectOption({ label: "CGF training-fund demands" });
+  await accts.getByRole("button", { name: "Save" }).click();
+  await expect(accts.getByRole("dialog")).toHaveCount(0);
+  await accts.getByRole("link", { name: new RegExp(`Ledger\\s*,\\s*${code}`) }).click();
+  await accts.getByLabel("Amount (₹)").fill("100000");
+  await accts.getByLabel("Note").fill("E2E allotment");
+  await accts.getByRole("button", { name: "Allot", exact: true }).last().click();
+  await expect(accts.getByRole("dialog")).toContainText("₹1,00,000");
+  // The AO drafts a demand; it cannot go up without the Statement of Case.
+  const ao = await signIn("ao", 2);
+  const fill = async (amount: string, available: string) => {
+    await ao.goto("/en/dashboard/funds?view=cgf&newCgf=1");
+    await ao.getByLabel("CGF code head").selectOption({ label: `${code}, E2E CGF` });
+    await expect(ao.getByRole("dialog")).toContainText(`${available} available`);
+    await ao.getByLabel("Event", { exact: true }).fill(event);
+    await ao.getByLabel("Cadets").fill("120");
+    await ao.getByLabel("Start date").fill(inDays(10));
+    await ao.getByLabel("End date").fill(inDays(11));
+    await ao.getByLabel("Purpose").fill("Map reading practice for the B certificate batch");
+    await ao.getByLabel("Expense head 1").fill("Training aids");
+    await ao.getByLabel("Item", { exact: true }).fill("Map reading kits");
+    await ao.getByLabel("Qty").fill("6");
+    await ao.getByLabel("Amount (₹)").fill(amount);
+  };
+  await fill("150000", "₹1,00,000");
+  await expect(ao.getByRole("status").filter({ hasText: "More than the ₹1,00,000 available" })).toBeVisible();
+  await ao.getByLabel("Amount (₹)").fill("50000");
+  await expect(ao.getByRole("status").filter({ hasText: "Total: ₹50,000" })).toBeVisible();
+  await axe(ao);
+  await ao.getByRole("button", { name: "Save draft" }).click();
+  await expect(ao).toHaveURL(/cgf=/);
+  const id = new URL(ao.url()).searchParams.get("cgf")!;
+  const link = `/en/dashboard/funds?view=cgf&cgf=${id}`;
+  await expect(ao.getByRole("dialog")).toContainText("Draft");
+  await expect(ao.getByRole("button", { name: "Submit for approval" })).toBeDisabled();
+  await ao.waitForLoadState("networkidle");
+  await ao.getByLabel("Upload Statement of Case").setInputFiles({ name: "soc.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex") });
+  await expect(ao.getByRole("dialog").getByText("Statement of Case", { exact: true })).toBeVisible();
+  await axe(ao);
+  await ao.getByRole("button", { name: "Submit for approval" }).click();
+  await expect(ao.getByRole("dialog")).toContainText("In the chain");
+  // Another demand for the same event and dates needs confirming; the AO deletes that draft.
+  await fill("20000", "₹50,000");
+  await ao.getByRole("button", { name: "Save draft" }).click();
+  await expect(ao).toHaveURL(/cgf=/);
+  await ao.waitForLoadState("networkidle");
+  await ao.getByLabel("Upload Statement of Case").setInputFiles({ name: "soc.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex") });
+  await expect(ao.getByRole("dialog").getByText("Statement of Case", { exact: true })).toBeVisible();
+  await ao.getByRole("button", { name: "Submit for approval" }).click();
+  await expect(ao.getByRole("dialog").getByRole("alert")).toContainText("This looks like a duplicate of another demand for this event.");
+  await expect(ao.getByRole("button", { name: "Submit anyway" })).toBeVisible();
+  await ao.getByRole("button", { name: "Delete draft" }).click();
+  await expect(ao.getByRole("dialog")).toHaveCount(0);
+  // The Gp Cdr recommends from Pending for me and may add the Cdr R.
+  const group = await signIn("group", 3);
+  await group.goto("/en/dashboard/approvals");
+  await group.getByRole("link", { name: new RegExp(event) }).click();
+  await expect(group.getByLabel("Upload Cdr R")).toHaveCount(1);
+  await axe(group);
+  await group.getByRole("button", { name: "Recommend", exact: true }).click();
+  await expect(group.getByRole("button", { name: "Recommend", exact: true })).toHaveCount(0);
+  // The DDG sanctions less than demanded.
+  const ddg = await signIn("admin", 4);
+  await ddg.goto(link);
+  await expect(ddg.getByLabel("Upload Noting")).toHaveCount(1);
+  await ddg.getByLabel("Amount to sanction (₹)").fill("40000");
+  await ddg.getByRole("button", { name: "Sanction", exact: true }).click();
+  await expect(ddg.getByRole("button", { name: "Sanction", exact: true })).toHaveCount(0);
+  await expect(ddg.getByRole("dialog")).toContainText("₹40,000");
+  // The Director archives it; it leaves Disposed for Archived.
+  const dir = await signIn("dir", 5);
+  await dir.goto(link);
+  await dir.getByRole("button", { name: "Archive" }).click();
+  await expect(dir.getByRole("dialog")).toContainText("Archived");
+  await dir.goto(`/en/dashboard/funds?view=cgf&queue=archived&q=${encodeURIComponent(event)}`);
+  await expect(dir.getByRole("link", { name: event })).toBeVisible();
+  await accts.goto("/en/dashboard/funds?view=heads");
+  await expect(accts.getByRole("row", { name: new RegExp(code) })).toContainText("₹60,000");
+  // Leave the development database as it was (ledger rows are append-only).
+  const { Client } = await import("pg");
+  await import("dotenv/config");
+  const pg = new Client({ connectionString: process.env.DATABASE_URL });
+  await pg.connect();
+  const head = (await pg.query(`select id from "CodeHead" where code = $1`, [code])).rows[0].id;
+  const demands = (await pg.query(`select id from "CgfDemand" where "codeHeadId" = $1`, [head])).rows.map((r: { id: string }) => r.id);
+  // The deleted draft's file rows stay behind its id.
+  const drafts = (await pg.query(`select distinct "resourceId" from "Attachment" a where "resourceType" = 'cgf' and "createdAt" > to_timestamp($1 / 1000.0) and not exists (select 1 from "CgfDemand" d where d.id = a."resourceId")`, [run])).rows.map((r: { resourceId: string }) => r.resourceId);
+  await pg.query(`delete from "ApprovalRequest" where workflow = 'CGF' and "resourceId" = any($1)`, [demands]);
+  await pg.query("begin");
+  await pg.query("set local session_replication_role = replica");
+  await pg.query(`delete from "LedgerEntry" where "codeHeadId" = $1`, [head]);
+  await pg.query("commit");
+  await pg.query(`delete from "Attachment" where "resourceType" = 'cgf' and "resourceId" = any($1)`, [[...demands, ...drafts]]);
+  await pg.query(`delete from "CgfDemand" where "codeHeadId" = $1`, [head]);
+  await pg.query(`delete from "AuditEvent" where "resourceId" = any($1)`, [[...demands, ...drafts, head]]);
+  await pg.query(`delete from "CodeHead" where id = $1`, [head]);
+  await pg.end();
+});

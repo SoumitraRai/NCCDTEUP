@@ -45,4 +45,5 @@ if(!await db.visit.count({where:{purpose:'Synthetic training visit for developme
 {const {seedFunds}=await import('./seed-funds');await seedFunds(password);}
 try{const {seedCamps}=await import('./seed-camps');await seedCamps();}catch(e){console.warn('Synthetic camps skipped (MinIO must be up: npm run storage:init):',e instanceof Error?e.message:e);}
 try{const {seedBills}=await import('./seed-bills');await seedBills();}catch(e){console.warn('Synthetic bills skipped (MinIO must be up: npm run storage:init):',e instanceof Error?e.message:e);}
+try{const {seedCgf}=await import('./seed-cgf');await seedCgf();}catch(e){console.warn('Synthetic CGF demands skipped (MinIO must be up: npm run storage:init):',e instanceof Error?e.message:e);}
 console.log('Synthetic fixtures ready. Local accounts: cadet / ano / co / ao / group / admin / dir / adg / branch / adadm / accts @sampark.test. Password: Sampark-Demo-2026!');await db.$disconnect();

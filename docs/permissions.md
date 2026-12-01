@@ -77,6 +77,15 @@ The DDG or ADG gives or withdraws the `movement` duty for directorate officers o
 - **Changes:** only the raiser edits (when returned), sends again or cancels, and adds supporting documents until a decision.
 - **Who sees:** the raiser, officers over the demand's unit or group, and the whole directorate. Officers only (ANOs, CTOs and cadets get 404).
 
+## CGF training-fund demands
+
+- **Code heads:** the same keepers add CGF heads (kind CGF, e.g. 550/02) and allot money into them.
+- **Raising:** a unit's CO or AO drafts a demand for one training event against a CGF head. A draft is visible to its raiser only; they edit or delete it. Submitting needs a Statement of Case (not blocked by the scan), holds the total and must fit the available balance. Another open or sanctioned demand of the unit for the same event with overlapping dates needs "Submit anyway". One draft per key.
+- **Chain (provisional):** Gp Cdr recommends, DDG sanctions up to the demand. Nobody decides their own. Return, rejection and cancellation free the held money; the sanction replaces it. A returned demand is edited and sent again by its raiser, with the Statement of Case as needed.
+- **Documents:** the raiser adds the Statement of Case while drafting or returned; the Gp Cdr adds the Cdr R and the DDG the Noting while it waits at their step. These three document types are accepted only on CGF demands.
+- **Archive:** directorate officers archive disposed demands (sanctioned, rejected or cancelled). Nothing is deleted except a never-submitted draft.
+- **Who sees:** the raiser, the unit's CO and AO, the group's officers and the whole directorate. Officers only.
+
 ## DDG and ADG post accounts
 
 These posts are closed to registration. A directorate admin (role `ADMIN`) sets up the account on the Directorate posts page and, when the holder changes, updates name, email and phone. A handover deletes the old password, authenticator and sessions and creates a one-time set-password link (24 hours, hash stored). With email verification on it is emailed to the new address; otherwise (the default) it is shown once to the admin to hand over in person. Nobody sets up or hands over the post they hold. Every set-up and handover is audited with the previous holder's name and email.
