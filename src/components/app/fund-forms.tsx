@@ -162,13 +162,14 @@ export function HeadForm() {
   const t = useT().funds;
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
+  const [kind, setKind] = useState("PUBLIC");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const save = async () => {
     setBusy(true);
     setError("");
     try {
-      await api("funds/heads", "POST", { code, name });
+      await api("funds/heads", "POST", { code, name, kind });
       set({ newHead: null });
       router.refresh();
     } catch (e) {
@@ -185,6 +186,11 @@ export function HeadForm() {
           <Field label={t.headCode}><input className={inputClass} value={code} onChange={(e) => setCode(e.target.value)} maxLength={30} /></Field>
           <Field label={t.headName}><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></Field>
         </div>
+        <Field label={t.headKind}>
+          <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value)}>
+            {(["PUBLIC", "CGF"] as const).map((k) => <option key={k} value={k}>{t.headKinds[k]}</option>)}
+          </select>
+        </Field>
       </form>
     </Drawer>
   );

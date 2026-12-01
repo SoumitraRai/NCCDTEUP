@@ -7,7 +7,7 @@ import { dict } from "./i18n";
 import { ButtonLink, Drawer } from "./ui";
 import { BudgetDecision, BudgetPreparerActions } from "./budget-actions";
 type Data = Awaited<ReturnType<typeof getCampBudgets>>;
-const tone: Record<string, string> = { PENDING: "bg-info/10 text-info", RETURNED: "bg-warning/12 text-warning", APPROVED: "bg-success/12 text-success", REJECTED: "bg-danger/10 text-danger", CANCELLED: "bg-surface-2 text-ink/80" };
+const tone: Record<string, string> = { DRAFT: "bg-surface-2 text-ink/80 ring-1 ring-inset ring-line", PENDING: "bg-info/10 text-info", RETURNED: "bg-warning/12 text-warning", APPROVED: "bg-success/12 text-success", REJECTED: "bg-danger/10 text-danger", CANCELLED: "bg-surface-2 text-ink/80" };
 export function BudgetStatus({ status, locale }: { status: string; locale: string }) {
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${tone[status] ?? tone.CANCELLED}`}>

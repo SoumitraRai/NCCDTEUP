@@ -44,6 +44,8 @@ type ChainRow = { status: string; stageIndex: number; startIndex: number };
 export const tdStations = (r: ChainRow, t?: Timeline | null, vacant = false) => chainStations(tdLabels, r, t, vacant);
 export const budgetStations = (r: ChainRow, t?: Timeline | null) => chainStations(budgetLabels, r, t, false);
 export const fundStations = (r: ChainRow, t?: Timeline | null) => chainStations(fundLabels, r, t, false);
+// CGF demands share the camp budget chain: Gp Cdr, then DDG.
+export const cgfStations = budgetStations;
 function chainStations(labels: [string, Label][], r: ChainRow, t: Timeline | null | undefined, vacant: boolean): Station[] {
   const top = r.startIndex >= labels.length;
   const stations: Station[] = labels.map(([key, label], i) => ({

@@ -282,6 +282,7 @@ async function present(actor: Actor, rows: Row[]) {
     mine: r.createdById === actor.id,
     returnedToMe: r.status === "RETURNED" && r.createdById === actor.id,
     stageIndex: req.get(r.id)?.stageIndex ?? 0,
+    startIndex: req.get(r.id)?.startIndex ?? 0,
     waitingSince: req.get(r.id)?.updatedAt ?? r.updatedAt,
   }));
 }

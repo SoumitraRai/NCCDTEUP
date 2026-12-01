@@ -14,6 +14,7 @@ import { dict } from "@/components/app/i18n";
 import { LanguageLink } from "@/components/language-link";
 import { budgetInbox } from "@/modules/camps/budgets";
 import { fundInbox } from "@/modules/funds/demands";
+import { cgfInbox } from "@/modules/funds/cgf";
 import { Nav, SignOut, ThemeSwitch, YearPicker, type NavItem } from "@/components/app/shell-client";
 const plex = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-plex", display: "swap" });
 const plexDeva = IBM_Plex_Sans_Devanagari({ subsets: ["devanagari"], weight: ["400", "500", "600"], variable: "--font-plex-deva", display: "swap" });
@@ -45,7 +46,7 @@ export default async function DashboardLayout({ children, params }: LayoutProps<
   const cadet = roles.every((r) => r === "CADET");
   const approvesOfficers = await canApproveOfficers(actor);
   const officer = isOfficer(actor);
-  const [years, { year }, inbox, waitingMembers, waitingOfficers, tdWaiting, tdUnread, budgetWaiting, fundWaiting] = await Promise.all([
+  const [years, { year }, inbox, waitingMembers, waitingOfficers, tdWaiting, tdUnread, budgetWaiting, fundWaiting, cgfWaiting] = await Promise.all([
     trainingYears(),
     resolveTrainingYear(),
     reviewer(roles) ? billInbox(actor) : [],
@@ -55,12 +56,13 @@ export default async function DashboardLayout({ children, params }: LayoutProps<
     officer ? tdNotices(actor) : [],
     officer ? budgetInbox(actor) : [],
     officer ? fundInbox(actor) : [],
+    officer ? cgfInbox(actor) : [],
   ]);
   const waiting = waitingMembers + waitingOfficers;
   const base = `/${locale}/dashboard`;
   const items: NavItem[] = [
     { href: base, label: t.overview, icon: "overview" },
-    ...(reviewer(roles) || officer ? [{ href: `${base}/approvals`, label: t.pending, icon: "approvals" as const, count: inbox.length + tdWaiting.length + budgetWaiting.length + fundWaiting.length }] : []),
+    ...(reviewer(roles) || officer ? [{ href: `${base}/approvals`, label: t.pending, icon: "approvals" as const, count: inbox.length + tdWaiting.length + budgetWaiting.length + fundWaiting.length + cgfWaiting.length }] : []),
     { href: `${base}/visits`, label: t.visits, icon: "visits", section: t.sectionVisits },
     ...(cadet
       ? []

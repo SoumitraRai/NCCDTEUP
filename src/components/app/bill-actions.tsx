@@ -113,7 +113,7 @@ export function PaymentForm({ kind, id, version, duePaise }: { kind: string; id:
   );
 }
 const types: Record<string, string> = { "image/jpeg": "image/jpeg", "image/png": "image/png", "application/pdf": "application/pdf" };
-export function EvidenceUpload({ resourceId, institutionId, purpose, label, resourceType = "claim" }: { resourceId: string; institutionId: string; purpose: "BILL" | "DOCUMENT" | "PHOTO" | "REPORT"; label: string; resourceType?: "claim" | "camp" | "fund" }) {
+export function EvidenceUpload({ resourceId, institutionId, purpose, label, resourceType = "claim" }: { resourceId: string; institutionId: string; purpose: "BILL" | "DOCUMENT" | "PHOTO" | "REPORT" | "SOC" | "CDR_R" | "NOTING"; label: string; resourceType?: "claim" | "camp" | "fund" | "cgf" }) {
   const { busy, error, run } = useAction();
   const t = useT().actions;
   const input = useRef<HTMLInputElement>(null);

@@ -7,6 +7,7 @@ import { tdInbox, tdNotices } from "@/modules/movement/service";
 import { campWork } from "@/modules/camps/service";
 import { budgetInbox } from "@/modules/camps/budgets";
 import { fundInbox } from "@/modules/funds/demands";
+import { cgfInbox } from "@/modules/funds/cgf";
 import { isOfficer } from "@/modules/identity/officers";
 import { tdDates } from "@/components/app/td-detail";
 import { currentActor, reviewer } from "@/components/app/session";
@@ -25,7 +26,7 @@ export default async function Overview({ params, searchParams }: PageProps<"/[lo
   const roles = actor.assignments.map((a) => a.role);
   const cadet = roles.every((r) => r === "CADET");
   const officer = isOfficer(actor);
-  const [metrics, exceptions, inbox, mine, refreshment, honorarium, tdWaiting, notices, camps, budgetWaiting, fundWaiting] = await Promise.all([
+  const [metrics, exceptions, inbox, mine, refreshment, honorarium, tdWaiting, notices, camps, budgetWaiting, fundWaiting, cgfWaiting] = await Promise.all([
     visitMetrics(actor, year),
     visitExceptions(actor, year),
     reviewer(roles) ? billInbox(actor) : [],
@@ -37,6 +38,7 @@ export default async function Overview({ params, searchParams }: PageProps<"/[lo
     cadet ? null : campWork(actor, year),
     officer ? budgetInbox(actor) : [],
     officer ? fundInbox(actor) : [],
+    officer ? cgfInbox(actor) : [],
   ]);
   const base = `/${locale}/dashboard`;
   const q = year ? `?year=${year}` : "";
@@ -49,6 +51,7 @@ export default async function Overview({ params, searchParams }: PageProps<"/[lo
     reviewer(roles) && { href: `${base}/approvals`, icon: Inbox, count: inbox.length, label: t.waiting, since: inbox[0]?.waitingSince, tone: "text-accent" },
     tdWaiting.length > 0 && { href: `${base}/approvals`, icon: Plane, count: tdWaiting.length, label: t.tdWaiting, since: tdWaiting[0]?.waitingSince, tone: "text-accent" },
     fundWaiting.length > 0 && { href: fundWaiting.length === 1 ? `${base}/funds?open=${fundWaiting[0].id}` : `${base}/funds`, icon: Landmark, count: fundWaiting.length, label: t.fundWaiting, since: fundWaiting[0].waitingSince, tone: "text-accent" },
+    cgfWaiting.length > 0 && { href: cgfWaiting.length === 1 ? `${base}/funds?view=cgf&cgf=${cgfWaiting[0].id}` : `${base}/funds?view=cgf`, icon: Landmark, count: cgfWaiting.length, label: t.cgfWaiting, since: cgfWaiting[0].waitingSince, tone: "text-accent" },
     budgetWaiting.length > 0 && { href: budgetWaiting.length === 1 ? `${base}/camps?view=budgets&budget=${budgetWaiting[0].campId}` : `${base}/camps?view=budgets`, icon: Wallet, count: budgetWaiting.length, label: t.budgetWaiting, since: budgetWaiting[0].waitingSince, tone: "text-accent" },
     camps && camps.toReview.length > 0 && { href: camps.toReview.length === 1 ? `${base}/camps?view=reports&report=SUBMITTED&open=${camps.toReview[0].id}` : `${base}/camps?view=reports&report=SUBMITTED`, icon: Tent, count: camps.toReview.length, label: t.campReview, since: camps.toReview[0].since, tone: "text-accent" },
     camps && camps.toReport.length > 0 && { href: camps.toReport.length === 1 ? `${base}/camps?view=reports&report=${camps.toReport[0].report}&open=${camps.toReport[0].id}` : `${base}/camps?view=reports`, icon: Tent, count: camps.toReport.length, label: t.campReport, since: new Date(`${camps.toReport[0].end}T00:00:00Z`), tone: camps.toReport.some((c) => c.report !== "DUE") ? "text-danger" : "text-warning" },
