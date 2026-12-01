@@ -98,6 +98,7 @@ model Unit {
   assignments RoleAssignment[]
   camps Camp[]
   campSeats CampAllocation[]
+  cgfDemands CgfDemand[]
 }
 model Institution {
   id String @id @default(cuid())
@@ -793,13 +794,14 @@ model CodeHead {
   id String @id @default(cuid())
   code String
   name String
-  // PUBLIC now; CGF later.
+  // PUBLIC (public fund demands) or CGF (training-fund demands).
   kind String @default("PUBLIC")
   directorateId String
   active Boolean @default(true)
   createdAt DateTime @default(now())
   entries LedgerEntry[]
   demands PublicFundDemand[]
+  cgfDemands CgfDemand[]
   @@unique([directorateId,code])
 }
 // ALLOT, WITHDRAW, COMMIT, RELEASE or SANCTION; the amount is always
@@ -863,6 +865,65 @@ model PublicFundSubmission {
   id String @id @default(cuid())
   demandId String
   demand PublicFundDemand @relation(fields:[demandId],references:[id],onDelete:Cascade)
+  cycle Int
+  snapshot Json
+  createdAt DateTime @default(now())
+  @@unique([demandId,cycle])
+}
+// CGF training-fund demands (docs/superpowers/specs/2026-11-26-cgf-design.md):
+// raised by a unit for one training event against a CGF code head.
+model CgfDemand {
+  id String @id @default(cuid())
+  codeHeadId String
+  codeHead CodeHead @relation(fields:[codeHeadId],references:[id])
+  // Training year of the start date.
+  year String
+  unitId String
+  unit Unit @relation(fields:[unitId],references:[id])
+  groupId String
+  directorateId String
+  event String
+  cadets Int
+  startDate DateTime @db.Date
+  endDate DateTime @db.Date
+  purpose String
+  demandedPaise BigInt
+  sanctionedPaise BigInt?
+  // DRAFT until first submitted; then PENDING, RETURNED, APPROVED, REJECTED
+  // or CANCELLED, from the approval request.
+  status String @default("DRAFT")
+  // Set when a directorate officer archives a disposed demand; nothing is deleted.
+  archivedAt DateTime?
+  archivedById String?
+  version Int @default(1)
+  createdById String
+  // One draft per key: a double click or retry cannot create twice.
+  idempotencyKey String @unique
+  lines CgfLine[]
+  submissions CgfSubmission[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  @@index([year,status])
+  @@index([unitId])
+  @@index([groupId])
+}
+model CgfLine {
+  id String @id @default(cuid())
+  demandId String
+  demand CgfDemand @relation(fields:[demandId],references:[id],onDelete:Cascade)
+  position Int
+  // The expense head.
+  category String
+  item String
+  quantity Int
+  amountPaise BigInt
+  justification String @default("")
+  @@unique([demandId,position])
+}
+model CgfSubmission {
+  id String @id @default(cuid())
+  demandId String
+  demand CgfDemand @relation(fields:[demandId],references:[id],onDelete:Cascade)
   cycle Int
   snapshot Json
   createdAt DateTime @default(now())

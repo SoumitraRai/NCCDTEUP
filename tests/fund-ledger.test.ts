@@ -41,6 +41,13 @@ describe("code-head ledger", () => {
     expect(ledger.entries.map((e) => e.kind)).toEqual(["WITHDRAW", "ALLOT"]);
     expect(ledger.entries[1]).toMatchObject({ note: "First allotment from DG NCC", by: "Demo ADMIN" });
   });
+  it("keepers create CGF heads; no other kind is stored", async () => {
+    const h = await createCodeHead(await as("admin"), { code: `C-${run}`, name: "Test CGF", kind: "CGF" });
+    heads.push(h.id);
+    expect((await listCodeHeads(await as("dir"))).heads.find((x) => x.id === h.id)).toMatchObject({ kind: "CGF" });
+    await expect(createCodeHead(await as("admin"), { code: `D-${run}`, name: "Other", kind: "OTHER" })).rejects.toThrow();
+    await expect(db.codeHead.update({ where: { id: h.id }, data: { kind: "OTHER" } })).rejects.toThrow();
+  });
   it("entries cannot be changed or removed", async () => {
     const id = (await db.ledgerEntry.findFirstOrThrow({ where: { codeHeadId: heads[0] } })).id;
     await expect(db.ledgerEntry.update({ where: { id }, data: { note: "edited" } })).rejects.toThrow();

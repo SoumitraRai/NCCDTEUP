@@ -81,7 +81,8 @@ const rupeeAmount = z
   .regex(/^\d{1,11}(\.\d{1,2})?$/, "Enter an amount in rupees, e.g. 150000")
   .transform((v) => BigInt(v.split(".")[0]) * 100n + BigInt((v.split(".")[1] ?? "").padEnd(2, "0")))
   .refine((p) => p > 0n, "Amounts must be above zero.");
-const headInput = z.object({ code: z.string().trim().min(1, "Enter the code.").max(30, "Keep the code under 30 characters."), name: z.string().trim().min(3, "Enter the head's name.").max(120, "Keep the name under 120 characters.") }).strict();
+// PUBLIC heads fund public fund demands, CGF heads training-fund demands.
+const headInput = z.object({ code: z.string().trim().min(1, "Enter the code.").max(30, "Keep the code under 30 characters."), name: z.string().trim().min(3, "Enter the head's name.").max(120, "Keep the name under 120 characters."), kind: z.enum(["PUBLIC", "CGF"]).default("PUBLIC") }).strict();
 const moveInput = z.object({ kind: z.enum(["ALLOT", "WITHDRAW"]), amount: rupeeAmount, note: z.string().trim().min(3, "Say where the money comes from or goes.").max(300, "Keep the note under 300 characters."), year: z.string().max(20).optional() }).strict();
 const keeperDirectorate = (actor: Actor) => {
   const d = directorates(actor).find((x) => keeps(actor, x));

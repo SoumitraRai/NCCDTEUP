@@ -82,7 +82,8 @@ export async function uploadIntent(actor: Actor, raw: unknown) {
         .int()
         .positive()
         .max(10 * 1024 * 1024),
-      purpose: z.enum(["", "BILL", "PHOTO", "DOCUMENT", "REPORT"]).default(""),
+      // SOC, CDR_R and NOTING are a CGF demand's Statement of Case, Cdr R and Noting.
+      purpose: z.enum(["", "BILL", "PHOTO", "DOCUMENT", "REPORT", "SOC", "CDR_R", "NOTING"]).default(""),
     })
     .strict()
     .parse(raw);
